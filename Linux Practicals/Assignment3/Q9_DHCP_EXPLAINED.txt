@@ -1,0 +1,138 @@
+
+╔══════════════════════════════════════════════════════════════╗
+║   EXPLANATION FILE — Q9: DHCP Server and Clients             ║
+║                                                              ║
+╚══════════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ WHAT IS THIS PROGRAM?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ This program simulates a DHCP SERVER and CLIENTS.
+
+ What is DHCP?
+   DHCP = Dynamic Host Configuration Protocol.
+   It AUTOMATICALLY assigns IP addresses to devices.
+
+ Think of it like:
+   When you connect your phone to Wi-Fi, the router
+   AUTOMATICALLY gives your phone an IP address.
+   That router is running DHCP!
+
+ Without DHCP, you'd have to manually type an IP address
+ for EVERY device on the network — very tedious!
+
+ In this program:
+   → Node 0 = DHCP SERVER (gives out IP addresses)
+   → Node 1 = DHCP CLIENT (gets IP address automatically)
+   → Both connected by CSMA (Ethernet) cable
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ HOW DHCP WORKS (4 Steps — DORA)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ Step 1: DISCOVER  → Client broadcasts "I need an IP!"
+ Step 2: OFFER     → Server replies "Here, take 192.168.1.2"
+ Step 3: REQUEST   → Client says "Yes, I'll take that IP"
+ Step 4: ACK       → Server confirms "It's yours!"
+
+ Remember with: D - O - R - A
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ NETWORK DIAGRAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+   Node 0 (DHCP Server)  ═══[CSMA 100Mbps]═══  Node 1 (DHCP Client)
+    192.168.1.1                                    Gets IP automatically!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ CODE EXPLAINED — SECTION BY SECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ NodeContainer nodes; nodes.Create(2);                   │
+ └─────────────────────────────────────────────────────────┘
+ Create 2 nodes:
+   Node 0 = DHCP Server
+   Node 1 = DHCP Client
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ CsmaHelper csma;                                        │
+ │ csma.SetChannelAttribute("DataRate","100Mbps");         │
+ │ csma.SetChannelAttribute("Delay", NanoSeconds(6560));   │
+ │ devices = csma.Install(nodes);                          │
+ └─────────────────────────────────────────────────────────┘
+ Create Ethernet cable between both nodes.
+ Speed: 100 Mbps, Delay: 6560 nanoseconds.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ address.SetBase("192.168.1.0","255.255.255.0");         │
+ │ interfaces = address.Assign(devices);                   │
+ └─────────────────────────────────────────────────────────┘
+ Assign IP addresses from the 192.168.1.0 subnet:
+   Node 0 → 192.168.1.1  (DHCP Server)
+   Node 1 → 192.168.1.2  (DHCP Client - assigned by server)
+
+ Note: In this simplified NS3 version, the IpHelper assigns
+ addresses statically. In real DHCP, the server would
+ dynamically assign via the DORA process.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ std::cout << "Server IP Address : "                     │
+ │           << interfaces.GetAddress(0) << std::endl;    │
+ │ std::cout << "Client IP Address : "                     │
+ │           << interfaces.GetAddress(1) << std::endl;    │
+ └─────────────────────────────────────────────────────────┘
+ PRINT the assigned IP addresses to the terminal.
+ This is the main output of this program.
+ You will see:
+   Server IP Address : 192.168.1.1
+   Client IP Address : 192.168.1.2
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ csma.EnablePcapAll("dhcp", true);                       │
+ └─────────────────────────────────────────────────────────┘
+ Save packet recordings:
+   dhcp-0-0.pcap → packets at Node 0 (server)
+   dhcp-1-0.pcap → packets at Node 1 (client)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ HOW TO RUN IN EXAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ STEP 1: cp Q9_DHCP.cc ~/ns-allinone-3.38/ns-3.38/scratch/
+ STEP 2: cd ~/ns-allinone-3.38/ns-3.38
+ STEP 3: ./ns3 run scratch/Q9_DHCP
+ STEP 4: Terminal shows:
+           Server IP Address : 192.168.1.1
+           Client IP Address : 192.168.1.2
+ STEP 5: ls → See dhcp-0-0.pcap  dhcp-1-0.pcap
+ STEP 6: wireshark dhcp-0-0.pcap
+         (Filter: "bootp" to see DHCP packets)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ VIVA QUESTIONS & ANSWERS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ Q: What is DHCP?
+ A: Dynamic Host Configuration Protocol. Automatically assigns
+    IP addresses to devices joining a network.
+
+ Q: What are the 4 steps of DHCP? (DORA)
+ A: DISCOVER → OFFER → REQUEST → ACK
+
+ Q: What is the server IP in this program?
+ A: 192.168.1.1
+
+ Q: What is the client IP in this program?
+ A: 192.168.1.2
+
+ Q: What Wireshark filter shows DHCP packets?
+ A: "bootp" (DHCP uses the BOOTP protocol underneath)
+
+ Q: What are advantages of DHCP?
+ A: Auto IP assignment, prevents IP conflicts,
+    easy network management, used in all Wi-Fi routers.
+
+ Q: What PCAP files are generated?
+ A: dhcp-0-0.pcap and dhcp-1-0.pcap

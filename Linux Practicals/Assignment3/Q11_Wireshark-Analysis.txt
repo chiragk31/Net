@@ -1,0 +1,145 @@
+/*
+ * ============================================================
+ *  Objective:
+ *    - Capture packets while browsing any website
+ *    - Analyse header fields of various protocols:
+ *      HTTP, HTTPS, DNS, TCP, UDP, IP, ICMP, ARP, DHCP
+ * ============================================================
+
+ ┌─────────────────────────────────────────────────────────┐
+ │                  STEP-BY-STEP PROCEDURE                  │
+ └─────────────────────────────────────────────────────────┘
+
+ STEP 1: Open Wireshark
+ ─────────────────────
+  - Launch Wireshark from Applications or Terminal:
+      wireshark
+  - The Wireshark Welcome Screen opens.
+
+ STEP 2: Select Network Interface
+ ─────────────────────────────────
+  - You will see a list of interfaces:
+      Wi-Fi   → wlan0   (Wireless connection)
+      Ethernet→ eth0    (Wired connection)
+      Loopback→ lo      (Local only, not useful for web)
+  - Select the interface with moving graph lines
+    (that means traffic is flowing through it).
+  - Usually:
+      Wi-Fi    → wlan0 / Wi-Fi
+      Ethernet → eth0
+
+ STEP 3: Start Packet Capture
+ ─────────────────────────────
+  - Click the BLUE shark-fin button at top-left (▶)
+  - Wireshark starts capturing live packets immediately.
+
+ STEP 4: Browse Any Website
+ ────────────────────────────
+  - Open your browser and visit:
+      https://www.google.com
+      https://www.youtube.com
+  - Spend 20–30 seconds browsing pages.
+  - While browsing, Wireshark captures:
+      DNS packets    → domain name lookups
+      TCP packets    → connection setup and data
+      HTTPS packets  → encrypted web traffic (TLS)
+      ARP packets    → IP-to-MAC address resolution
+
+ STEP 5: Stop Packet Capture
+ ─────────────────────────────
+  - Click the RED stop button (■) in Wireshark.
+  - All captured packets remain visible and can be analysed.
+
+ STEP 6: Apply Filters to Analyse Protocols
+ ────────────────────────────────────────────
+
+  ┌──────────┬───────────────────────────┬──────────────────────────────────────┐
+  │ Protocol │ Filter String             │ What to Observe                      │
+  ├──────────┼───────────────────────────┼──────────────────────────────────────┤
+  │ TCP      │ tcp                       │ SYN, SYN-ACK, ACK (3-way handshake) │
+  │ UDP      │ udp                       │ Connectionless datagrams             │
+  │ DNS      │ dns                       │ Domain → IP resolution queries       │
+  │ HTTP     │ http                      │ GET/POST requests, 200 OK responses  │
+  │ HTTPS    │ tls                       │ TLS handshake, encrypted records     │
+  │ IP       │ ip                        │ Source IP, Dest IP, TTL, Fragmentation│
+  │ ICMP     │ icmp                      │ Echo Request, Echo Reply (ping)      │
+  │ ARP      │ arp                       │ Who has IP? → MAC address replies    │
+  │ DHCP     │ bootp                     │ DISCOVER, OFFER, REQUEST, ACK       │
+  └──────────┴───────────────────────────┴──────────────────────────────────────┘
+
+ STEP 7: Analyse Packet Header Fields
+ ─────────────────────────────────────
+  Click on any packet to expand its layers in the detail pane:
+
+  ┌─ Frame (Physical Layer info)
+  ├─ Ethernet II (MAC addresses)
+  ├─ Internet Protocol (IP Header)
+  │    ├── Version, IHL, DSCP, Total Length
+  │    ├── Identification, Flags, Fragment Offset
+  │    ├── TTL (Time To Live)
+  │    ├── Protocol (TCP=6, UDP=17, ICMP=1)
+  │    ├── Header Checksum
+  │    ├── Source IP Address
+  │    └── Destination IP Address
+  ├─ TCP / UDP Header
+  │    ├── Source Port, Destination Port
+  │    ├── Sequence Number, Acknowledgement Number (TCP)
+  │    ├── Flags (SYN, ACK, FIN, RST)
+  │    └── Window Size, Checksum
+  └─ Application Layer (HTTP / DNS / DHCP data)
+
+ ┌─────────────────────────────────────────────────────────┐
+ │              PROTOCOL HEADER FIELD SUMMARY               │
+ └─────────────────────────────────────────────────────────┘
+
+  ▶ IP HEADER
+    ┌────────────────────┬──────────────────────────────────┐
+    │ Field              │ Description                      │
+    ├────────────────────┼──────────────────────────────────┤
+    │ Version            │ IPv4 (4) or IPv6 (6)             │
+    │ IHL                │ Header Length in 32-bit words    │
+    │ Total Length       │ Entire packet size (bytes)       │
+    │ TTL                │ Hops remaining before discard    │
+    │ Protocol           │ Next-layer protocol number       │
+    │ Source IP          │ Sender's IP address              │
+    │ Destination IP     │ Receiver's IP address            │
+    └────────────────────┴──────────────────────────────────┘
+
+  ▶ TCP HEADER
+    ┌────────────────────┬──────────────────────────────────┐
+    │ Field              │ Description                      │
+    ├────────────────────┼──────────────────────────────────┤
+    │ Source Port        │ Sender port number               │
+    │ Destination Port   │ Receiver port number             │
+    │ Sequence Number    │ Byte ordering / tracking         │
+    │ Acknowledgement    │ Next expected byte from sender   │
+    │ Flags (SYN/ACK..)  │ Connection control bits          │
+    │ Window Size        │ Receiver buffer size             │
+    │ Checksum           │ Error detection                  │
+    └────────────────────┴──────────────────────────────────┘
+
+  ▶ UDP HEADER
+    ┌────────────────────┬──────────────────────────────────┐
+    │ Source Port        │ Sender port                      │
+    │ Destination Port   │ Receiver port                    │
+    │ Length             │ UDP header + data length         │
+    │ Checksum           │ Error detection                  │
+    └────────────────────┴──────────────────────────────────┘
+
+  ▶ DNS PACKET
+    - Query Type : A (IPv4), AAAA (IPv6), MX (mail), etc.
+    - Query Name : Domain being resolved (e.g., google.com)
+    - Answer     : Resolved IP address
+
+  ▶ ARP PACKET
+    - Opcode     : 1 = Request, 2 = Reply
+    - Sender MAC/IP, Target MAC/IP
+
+  ▶ DHCP PACKET
+    - Message Type: DISCOVER → OFFER → REQUEST → ACK
+    - Assigned IP, Subnet Mask, Gateway, DNS Server, Lease Time
+
+ ============================================================
+  Output: Captured .pcap file can be saved via:
+    File → Save As → q11_wireshark_capture.pcap
+ ============================================================

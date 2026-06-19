@@ -1,0 +1,168 @@
+
+╔══════════════════════════════════════════════════════════════╗
+║   EXPLANATION FILE — Q12: Network Performance Evaluation     ║
+║                                                              ║
+╚══════════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ WHAT IS THIS PROGRAM?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ This program creates a simple P2P network and then
+ MEASURES HOW WELL THE NETWORK IS PERFORMING.
+
+ The performance metrics measured are:
+   1. THROUGHPUT   → How much data is transferred per second?
+   2. DELAY        → How long does a packet take to arrive?
+   3. RESPONSE TIME→ How long from request to reply?
+   4. PACKET LOSS  → How many packets were lost?
+   5. DROPPED PKTS → How many packets were dropped (not sent)?
+
+ Think of it like:
+   Testing a road by measuring:
+   → Throughput = how many cars pass per hour
+   → Delay = how long it takes to drive from A to B
+   → Packet loss = cars that crashed or disappeared
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ NETWORK DIAGRAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+   Node 0 (TCP Client)  ──[P2P 5Mbps/2ms]──  Node 1 (TCP Server)
+    10.1.1.1                                   10.1.1.2
+    Sends at 1 Mbps →                          Receives on Port 9
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ CODE EXPLAINED — SECTION BY SECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ NodeContainer nodes; nodes.Create(2);                   │
+ │ PointToPointHelper pointToPoint;                        │
+ │ pointToPoint.SetDeviceAttribute("DataRate","5Mbps");   │
+ │ pointToPoint.SetChannelAttribute("Delay","2ms");       │
+ └─────────────────────────────────────────────────────────┘
+ Create 2 nodes connected by a 5Mbps, 2ms P2P cable.
+ Same setup as Q1 (Point-to-Point topology).
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ PacketSinkHelper sink("ns3::TcpSocketFactory", ...);    │
+ │ sinkApps = sink.Install(nodes.Get(1));                  │
+ │ sinkApps.Start(Seconds(0.0));                           │
+ └─────────────────────────────────────────────────────────┘
+ TCP RECEIVER (Sink) on Node 1, Port 9.
+ Starts immediately at t=0s (ready before client).
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ OnOffHelper client("ns3::TcpSocketFactory", ...);       │
+ │ client.SetAttribute("DataRate","1Mbps");                │
+ │ client.SetAttribute("PacketSize", UintegerValue(1024));│
+ │ clientApps = client.Install(nodes.Get(0));             │
+ │ clientApps.Start(Seconds(1.0));                        │
+ └─────────────────────────────────────────────────────────┘
+ TCP SENDER on Node 0.
+ Sends at 1 Mbps with 1024-byte packets.
+ Starts at t=1s.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ pointToPoint.EnablePcapAll("performance");              │
+ └─────────────────────────────────────────────────────────┘
+ Record packets:
+   performance-0-0.pcap → Node 0 (sender)
+   performance-1-0.pcap → Node 1 (receiver)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ HOW TO RUN IN EXAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ STEP 1: cp Q12_performance.cc ~/ns-allinone-3.38/ns-3.38/scratch/
+ STEP 2: cd ~/ns-allinone-3.38/ns-3.38
+ STEP 3: ./ns3 run scratch/Q12_performance
+ STEP 4: ls → See performance-0-0.pcap  performance-1-0.pcap
+ STEP 5: wireshark performance-0-0.pcap
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ HOW TO MEASURE EACH METRIC IN WIRESHARK
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ ┌──────────────────────────────────────────────────────────┐
+ │  METRIC 1: THROUGHPUT                                    │
+ │  = Amount of data successfully transferred per second   │
+ └──────────────────────────────────────────────────────────┘
+ In Wireshark:
+   Go to: Statistics → Summary
+   Look at: "Avg bytes/sec" or "Avg Mbit/sec"
+
+ Formula:
+   Throughput = Total bytes received × 8 / Time taken
+   Example: 1,000,000 bytes in 8 sec = 1 Mbps
+
+ ┌──────────────────────────────────────────────────────────┐
+ │  METRIC 2: DELAY                                         │
+ │  = Time taken for a packet to travel from A to B        │
+ └──────────────────────────────────────────────────────────┘
+ In Wireshark:
+   Click any packet in the list.
+   In the bottom details pane, look for:
+   → "Time" column = when packet was captured
+   → "Time Delta" = time since previous packet
+
+ In this simulation: Link delay = 2ms one-way
+ Round-trip delay (RTT) = ~4ms
+
+ ┌──────────────────────────────────────────────────────────┐
+ │  METRIC 3: RESPONSE TIME                                 │
+ │  = Time from sending a REQUEST to receiving a REPLY     │
+ └──────────────────────────────────────────────────────────┘
+ In Wireshark:
+   Find a TCP SYN packet (connection request) → note Time
+   Find the TCP SYN-ACK packet (reply) → note Time
+   Response Time = SYN-ACK time - SYN time
+
+ ┌──────────────────────────────────────────────────────────┐
+ │  METRIC 4: PACKET LOSS                                   │
+ │  = Packets sent but NEVER received                      │
+ └──────────────────────────────────────────────────────────┘
+ In Wireshark, apply this filter:
+   tcp.analysis.retransmission
+
+ If retransmitted packets appear = packet loss happened.
+ TCP retransmits when it doesn't get an ACK in time.
+
+ ┌──────────────────────────────────────────────────────────┐
+ │  METRIC 5: DROPPED PACKETS                               │
+ │  = Packets that were discarded (queue overflow, etc.)   │
+ └──────────────────────────────────────────────────────────┘
+ In Wireshark:
+   Look for missing TCP sequence numbers.
+   Gaps in sequence numbers = dropped packets.
+   Go to: Statistics → TCP Stream Graphs → Sequence Numbers
+   Flat line = data not moving = possible congestion/drop.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ VIVA QUESTIONS & ANSWERS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ Q: What is Throughput?
+ A: The rate of successful data transfer.
+    Measured in Mbps or KB/s.
+
+ Q: What is Delay?
+ A: Time taken for one packet to travel from source to dest.
+
+ Q: What is the difference between Delay and Response Time?
+ A: Delay = one-way travel time.
+    Response Time = send request + get reply (round trip).
+
+ Q: How do you detect Packet Loss in Wireshark?
+ A: Apply filter: tcp.analysis.retransmission
+    Retransmitted packets mean the original was lost.
+
+ Q: What is the link speed in this program?
+ A: 5 Mbps (channel DataRate)
+
+ Q: How much data does the client send?
+ A: 1 Mbps continuously for 9 seconds (t=1 to t=10).
+
+ Q: What PCAP files are generated?
+ A: performance-0-0.pcap and performance-1-0.pcap

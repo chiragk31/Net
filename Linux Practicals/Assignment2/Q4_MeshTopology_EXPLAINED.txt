@@ -1,0 +1,143 @@
+
+╔══════════════════════════════════════════════════════════════╗
+║   EXPLANATION FILE — Q4: Mesh Topology                       ║
+║                                                              ║
+╚══════════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ WHAT IS THIS PROGRAM?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ This program creates a FULL MESH TOPOLOGY.
+ In Full Mesh, EVERY node is directly connected to EVERY
+ other node with its own dedicated cable.
+
+ With 5 nodes, that means:
+   5 × (5-1) / 2  =  10 cables total!
+
+ This is the most RELIABLE topology because if one link
+ fails, data can still reach through another path.
+
+ In this program:
+   → Node 0 = UDP Sink (receives all data)
+   → Nodes 1, 2, 3, 4 = UDP senders (all send to Node 0)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ NETWORK DIAGRAM (5 nodes)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+     n1 ─── n2
+      │ ╲ ╱ │
+      │  n0  │    ← Node 0 is connected to ALL others
+      │ ╱ ╲ │
+     n4 ─── n3
+
+   Every line = a dedicated 5Mbps P2P cable
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ CODE EXPLAINED — SECTION BY SECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ NodeContainer nodes;                                    │
+ │ nodes.Create(nNodes);  // nNodes = 5                    │
+ └─────────────────────────────────────────────────────────┘
+ Create 5 nodes (n0, n1, n2, n3, n4).
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ for(i = 0; i < nNodes; i++) {                          │
+ │   for(j = i+1; j < nNodes; j++) {                     │
+ │     NodeContainer pair(nodes.Get(i), nodes.Get(j));    │
+ │     devices = pointToPoint.Install(pair);              │
+ │     address.SetBase("10.1.X.0", "255.255.255.0");      │
+ │     address.Assign(devices);                           │
+ │   }                                                    │
+ │ }                                                       │
+ └─────────────────────────────────────────────────────────┘
+ This DOUBLE LOOP is the heart of the mesh program!
+ It goes through every PAIR of nodes and creates a cable.
+ With 5 nodes, pairs created are:
+   (0,1), (0,2), (0,3), (0,4)  → 4 links from Node 0
+   (1,2), (1,3), (1,4)         → 3 links from Node 1
+   (2,3), (2,4)                → 2 links from Node 2
+   (3,4)                       → 1 link from Node 3
+   TOTAL = 10 links!
+
+ Each link gets a UNIQUE subnet:
+   10.1.1.0, 10.1.2.0, 10.1.3.0, ... 10.1.10.0
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ PacketSinkHelper sinkHelper("ns3::UdpSocketFactory"...) │
+ │ sinkApp = sinkHelper.Install(nodes.Get(0));             │
+ └─────────────────────────────────────────────────────────┘
+ Install a UDP receiver on Node 0 (port 9).
+ Node 0 just receives and absorbs all packets.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ Ptr<Ipv4> ipv4 = nodes.Get(0)->GetObject<Ipv4>();      │
+ │ Ipv4Address destAddr = ipv4->GetAddress(1,0).GetLocal()│
+ └─────────────────────────────────────────────────────────┘
+ Because Node 0 has MULTIPLE IP addresses (one per link),
+ we need to get ONE of them to use as the destination.
+ GetAddress(1, 0) = Get the 1st interface, 0th address.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ OnOffHelper onOff("ns3::UdpSocketFactory", destAddr);  │
+ │ for(i = 1; i < nNodes; i++) {                         │
+ │     clientApp = onOff.Install(nodes.Get(i));           │
+ │ }                                                       │
+ └─────────────────────────────────────────────────────────┘
+ Install UDP sender on every node EXCEPT Node 0.
+ All nodes send to Node 0's IP address.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ Ipv4GlobalRoutingHelper::PopulateRoutingTables();       │
+ └─────────────────────────────────────────────────────────┘
+ Critical for mesh! With 10 links and many subnets,
+ nodes need routing tables to know which path to use.
+ This sets it up automatically.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ double theta = 2.0 * M_PI * i / nNodes;                │
+ │ x = 50 + 30 * cos(theta);                              │
+ │ y = 50 + 30 * sin(theta);                              │
+ └─────────────────────────────────────────────────────────┘
+ Arrange nodes in a CIRCLE for the animation.
+ Evenly spaced around a circle of radius 30.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ HOW TO RUN IN EXAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ STEP 1: cp Q4_MeshTopology.cc ~/ns-allinone-3.38/ns-3.38/scratch/
+ STEP 2: cd ~/ns-allinone-3.38/ns-3.38
+ STEP 3: ./ns3 run scratch/Q4_MeshTopology
+ STEP 4: ls  → See mesh_anim.xml, mesh_flow.xml, mesh_trace-*.pcap
+ STEP 5: Open NetAnim → File → Open → mesh_anim.xml → Play ▶
+ STEP 6: wireshark mesh_trace-0-0.pcap
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ VIVA QUESTIONS & ANSWERS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ Q: What is Full Mesh topology?
+ A: Every node is directly connected to every other node.
+    Provides maximum reliability and multiple paths.
+
+ Q: How many links are in a 5-node full mesh?
+ A: n(n-1)/2 = 5×4/2 = 10 links
+
+ Q: Why does each link need a separate subnet?
+ A: Because each P2P link is its own independent network
+    segment in NS3. They must have different IP ranges.
+
+ Q: What is the disadvantage of mesh topology?
+ A: Very expensive — requires too many cables.
+    Number of links grows fast as nodes increase.
+
+ Q: Why does Node 0 have multiple IP addresses?
+ A: Because it has 4 links (one to each other node),
+    so it has one network interface per link = 4 IPs.
+
+ Q: What protocol is used for sending?
+ A: UDP (UdpSocketFactory) with OnOff application.

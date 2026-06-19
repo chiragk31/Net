@@ -1,0 +1,147 @@
+
+╔══════════════════════════════════════════════════════════════╗
+║   EXPLANATION FILE — Q10: FTP using TCP                      ║
+║                                                              ║
+╚══════════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ WHAT IS THIS PROGRAM?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ This program simulates FTP (File Transfer Protocol)
+ using TCP (Transmission Control Protocol).
+
+ What is FTP?
+   FTP = File Transfer Protocol.
+   Used to UPLOAD and DOWNLOAD files between computers.
+   Examples: uploading a website to a web server,
+             downloading files from an FTP server.
+
+ What is TCP?
+   TCP = Transmission Control Protocol.
+   It is a RELIABLE protocol — it guarantees delivery.
+   If a packet is lost, TCP resends it automatically.
+   FTP uses TCP because files must arrive COMPLETE and CORRECT.
+
+ Think of TCP like:
+   Sending a registered letter with delivery confirmation.
+   You KNOW it arrived safely.
+
+ In this program:
+   → Node 0 = FTP CLIENT (sends data continuously)
+   → Node 1 = FTP SERVER/SINK (receives all data)
+   → Connected via Point-to-Point link
+   → Port 21 (standard FTP port)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ NETWORK DIAGRAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+   Node 0 (FTP Client)  ──[P2P 5Mbps/2ms]──  Node 1 (FTP Server)
+    10.1.1.1                                   10.1.1.2
+    Sends file data →                          Receives on Port 21
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ CODE EXPLAINED — SECTION BY SECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ PointToPointHelper pointToPoint;                        │
+ │ pointToPoint.SetDeviceAttribute("DataRate","5Mbps");   │
+ │ pointToPoint.SetChannelAttribute("Delay","2ms");       │
+ └─────────────────────────────────────────────────────────┘
+ Create a direct cable between Node 0 and Node 1.
+ Speed: 5 Mbps, Delay: 2 milliseconds.
+ (Real FTP file transfers happen over network cables like this.)
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ uint16_t port = 21;                                     │
+ └─────────────────────────────────────────────────────────┘
+ Port 21 is the STANDARD FTP port number.
+ This is the "door" that the FTP server listens on.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ PacketSinkHelper sink("ns3::TcpSocketFactory",          │
+ │     InetSocketAddress(Ipv4Address::GetAny(), port));   │
+ │ sinkApps = sink.Install(nodes.Get(1));                  │
+ │ sinkApps.Start(Seconds(1.0));                           │
+ └─────────────────────────────────────────────────────────┘
+ Install a TCP SINK (receiver) on Node 1.
+ PacketSink = just receives and accepts all TCP packets.
+ Ipv4Address::GetAny() = listen on ANY IP address.
+ Starts at t=1s.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ OnOffHelper client("ns3::TcpSocketFactory",             │
+ │     InetSocketAddress(interfaces.GetAddress(1), port));│
+ │ client.SetAttribute("DataRate","1Mbps");                │
+ │ client.SetAttribute("PacketSize", UintegerValue(1024));│
+ │ client.SetAttribute("OnTime",                          │
+ │     "ns3::ConstantRandomVariable[Constant=1]");        │
+ │ client.SetAttribute("OffTime",                         │
+ │     "ns3::ConstantRandomVariable[Constant=0]");        │
+ └─────────────────────────────────────────────────────────┘
+ Install an OnOff TCP CLIENT on Node 0.
+
+ OnOffHelper = an app that is ON (sending) or OFF (idle).
+ Here:
+   OnTime = 1  → Always ON (never stops sending)
+   OffTime = 0 → Never OFF
+   So it sends data CONTINUOUSLY = simulates file upload!
+
+ DataRate = 1 Mbps  → Sends at 1 Megabit per second
+ PacketSize = 1024  → Each packet is 1024 bytes
+
+ The target is Node 1's IP (10.1.1.2) on Port 21.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ pointToPoint.EnablePcapAll("ftp", true);               │
+ └─────────────────────────────────────────────────────────┘
+ Record all packets:
+   ftp-0-0.pcap → packets at Node 0 (FTP Client)
+   ftp-1-0.pcap → packets at Node 1 (FTP Server)
+
+ In Wireshark you'll see TCP packets going from
+ 10.1.1.1:port → 10.1.1.2:21
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ HOW TO RUN IN EXAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ STEP 1: cp Q10_FTP.cc ~/ns-allinone-3.38/ns-3.38/scratch/
+ STEP 2: cd ~/ns-allinone-3.38/ns-3.38
+ STEP 3: ./ns3 run scratch/Q10_FTP
+ STEP 4: ls → See ftp-0-0.pcap  ftp-1-0.pcap
+ STEP 5: wireshark ftp-0-0.pcap
+         (Filter: "tcp" to see all FTP/TCP packets)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ VIVA QUESTIONS & ANSWERS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ Q: What is FTP?
+ A: File Transfer Protocol. Used to upload/download files
+    between computers over a network.
+
+ Q: Why does FTP use TCP and not UDP?
+ A: Files must be transferred completely and correctly.
+    TCP guarantees delivery and correct order.
+    UDP doesn't guarantee delivery — risky for files.
+
+ Q: What port does FTP use?
+ A: Port 21 (standard FTP control port)
+
+ Q: What is PacketSink?
+ A: A receiver application that accepts all incoming packets.
+    Used to simulate the FTP Server receiving the file.
+
+ Q: What is OnOff application?
+ A: Sends data when ON, stops when OFF.
+    OnTime=1 and OffTime=0 means always sending (continuous).
+
+ Q: What PCAP files are generated?
+ A: ftp-0-0.pcap and ftp-1-0.pcap
+
+ Q: What can you analyse in Wireshark?
+ A: TCP protocol, Port 21, TCP 3-way handshake (SYN, SYN-ACK, ACK),
+    data packets, acknowledgements (ACKs).

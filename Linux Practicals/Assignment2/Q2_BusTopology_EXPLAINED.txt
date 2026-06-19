@@ -1,0 +1,168 @@
+
+╔══════════════════════════════════════════════════════════════╗
+║   EXPLANATION FILE — Q2: Bus Topology                        ║
+║                                                              ║
+╚══════════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ WHAT IS THIS PROGRAM?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ This program creates a BUS TOPOLOGY network.
+ In a Bus topology, all computers are connected to
+ a SINGLE shared cable (called a bus).
+
+ Think of it like:
+   All computers plugged into a single LAN cable in a row.
+
+ In this program:
+   → Node 0 (client) is connected via Point-to-Point to Node 1
+   → Node 1 acts as a BRIDGE connecting P2P and the Bus
+   → Nodes 1, 2, 3, 4 are all on the CSMA Bus (shared cable)
+   → Node 4 (last node on bus) is the SERVER
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ NETWORK DIAGRAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+              10.1.1.0 (P2P)
+  n0 (Client)  ─────────────  n1 ═══ n2 ═══ n3 ═══ n4 (Server)
+  10.1.1.1                         ══ CSMA BUS 10.1.2.0 ══
+
+  P2P link: 5Mbps, 2ms
+  CSMA Bus: 100Mbps, 6560ns delay
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ WHAT IS CSMA?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ CSMA = Carrier Sense Multiple Access
+ It is the technology used in Ethernet (LAN cables).
+ Multiple nodes SHARE one cable.
+ Before sending, a node LISTENS to check if the cable is free.
+ If free → it sends. If busy → it waits.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ CODE EXPLAINED — SECTION BY SECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ NodeContainer p2pNodes;  p2pNodes.Create(2);            │
+ └─────────────────────────────────────────────────────────┘
+ Create 2 nodes for the Point-to-Point part:
+   p2pNodes[0] = Node 0 (the client computer)
+   p2pNodes[1] = Node 1 (middle node / bridge)
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ NodeContainer csmaNodes;                                │
+ │ csmaNodes.Add(p2pNodes.Get(1));                         │
+ │ csmaNodes.Create(nCsma);  // nCsma = 3                  │
+ └─────────────────────────────────────────────────────────┘
+ Create the Bus nodes.
+ IMPORTANT: Node 1 is SHARED — it belongs to BOTH P2P and Bus.
+ Then add 3 more new nodes (n2, n3, n4) to the bus.
+ So the bus contains: n1, n2, n3, n4  (4 nodes total)
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ PointToPointHelper pointToPoint;                        │
+ │ pointToPoint.SetDeviceAttribute("DataRate","5Mbps");    │
+ │ pointToPoint.SetChannelAttribute("Delay","2ms");        │
+ │ p2pDevices = pointToPoint.Install(p2pNodes);            │
+ └─────────────────────────────────────────────────────────┘
+ Create the P2P cable between n0 and n1.
+ Speed: 5 Mbps, Delay: 2ms
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ CsmaHelper csma;                                        │
+ │ csma.SetChannelAttribute("DataRate","100Mbps");         │
+ │ csma.SetChannelAttribute("Delay", NanoSeconds(6560));   │
+ │ csmaDevices = csma.Install(csmaNodes);                  │
+ └─────────────────────────────────────────────────────────┘
+ Create the shared Bus cable connecting n1, n2, n3, n4.
+ Speed: 100 Mbps (much faster than P2P link!)
+ Delay: 6560 nanoseconds (very small)
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ address.SetBase("10.1.1.0","255.255.255.0");            │
+ │ p2pInterfaces = address.Assign(p2pDevices);             │
+ │ address.SetBase("10.1.2.0","255.255.255.0");            │
+ │ csmaInterfaces = address.Assign(csmaDevices);           │
+ └─────────────────────────────────────────────────────────┘
+ Assign IP addresses:
+   P2P segment: 10.1.1.x  (n0=10.1.1.1, n1=10.1.1.2)
+   Bus segment: 10.1.2.x  (n1=10.1.2.1, n2=10.1.2.2,
+                            n3=10.1.2.3, n4=10.1.2.4)
+ NOTE: n1 has TWO IP addresses (one on each network)!
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ UdpEchoServerHelper echoServer(9);                      │
+ │ serverApps = echoServer.Install(csmaNodes.Get(nCsma));  │
+ └─────────────────────────────────────────────────────────┘
+ Install the SERVER on the LAST bus node (n4).
+ nCsma = 3, so csmaNodes.Get(3) = Node n4.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ Ipv4GlobalRoutingHelper::PopulateRoutingTables();       │
+ └─────────────────────────────────────────────────────────┘
+ VERY IMPORTANT LINE!
+ Because packets travel through multiple networks
+ (P2P segment then Bus segment), they need ROUTING.
+ This line automatically sets up routing tables in all nodes
+ so packets know which way to travel.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ pointToPoint.EnablePcapAll("bus_trace");                │
+ │ csma.EnablePcap("bus_trace", csmaDevices.Get(1), true); │
+ └─────────────────────────────────────────────────────────┘
+ Save packet recordings:
+   bus_trace-0-0.pcap → packets at Node 0 (P2P)
+   bus_trace-1-0.pcap → packets at Node 1 (P2P side)
+   (CSMA in promiscuous mode = records ALL bus traffic)
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ AnimationInterface anim("bus_anim.xml");                │
+ │ SetConstantPosition(p2pNodes.Get(0), 10, 25);           │
+ │ SetConstantPosition(p2pNodes.Get(1), 20, 25);           │
+ │ SetConstantPosition(csmaNodes.Get(1), 40, 25);          │
+ │ SetConstantPosition(csmaNodes.Get(2), 50, 25);          │
+ │ SetConstantPosition(csmaNodes.Get(3), 60, 25);          │
+ └─────────────────────────────────────────────────────────┘
+ Place nodes in a LINE from left to right for the animation:
+   n0(10,25) → n1(20,25) → n2(40,25) → n3(50,25) → n4(60,25)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ HOW TO RUN IN EXAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ STEP 1: cp Q2_BusTopology.cc ~/ns-allinone-3.38/ns-3.38/scratch/
+ STEP 2: cd ~/ns-allinone-3.38/ns-3.38
+ STEP 3: ./ns3 run scratch/Q2_BusTopology
+ STEP 4: ls  → See bus_anim.xml, bus_flow.xml, bus_trace-*.pcap
+ STEP 5: Open NetAnim → File → Open → bus_anim.xml → Play ▶
+ STEP 6: wireshark bus_trace-0-0.pcap
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ VIVA QUESTIONS & ANSWERS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ Q: What is Bus topology?
+ A: All nodes share a single common cable. Any data sent by
+    one node is received by ALL nodes on the bus.
+
+ Q: What is CSMA?
+ A: Carrier Sense Multiple Access. Nodes check if cable is
+    free before sending to avoid collisions.
+
+ Q: Why do we need PopulateRoutingTables()?
+ A: Because data travels across 2 different networks
+    (P2P and Bus). Routing tables tell each node which
+    direction to forward packets.
+
+ Q: What is the IP of the Server?
+ A: 10.1.2.4 (last node on the bus)
+
+ Q: How many nodes are on the CSMA Bus?
+ A: 4 nodes (n1, n2, n3, n4)
+
+ Q: What is the bus speed?
+ A: 100 Mbps

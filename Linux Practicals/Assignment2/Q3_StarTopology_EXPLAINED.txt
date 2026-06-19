@@ -1,0 +1,154 @@
+
+╔══════════════════════════════════════════════════════════════╗
+║   EXPLANATION FILE — Q3: Star Topology                       ║
+║                                                              ║
+╚══════════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ WHAT IS THIS PROGRAM?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ This program creates a STAR TOPOLOGY network.
+ In Star topology, there is ONE central node (called the HUB)
+ and all other nodes (called SPOKES) connect to the hub.
+
+ Think of it like:
+   A wheel — the hub is the center, spokes radiate outward.
+   Every computer talks TO THE HUB, not to each other directly.
+
+ In this program:
+   → HUB (Node 0) = TCP Packet Sink (receives all data)
+   → SPOKE Nodes (n1..n8) = OnOff senders (all send to Hub)
+   → Each spoke has its own direct cable to the hub
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ NETWORK DIAGRAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+         Spoke2    Spoke3
+            \       /
+   Spoke1 ── [HUB] ── Spoke4
+            /       \
+         Spoke8    Spoke5
+              \   /
+            Spoke7 Spoke6
+
+   All spokes connect directly to HUB with 5Mbps P2P links.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ CODE EXPLAINED — SECTION BY SECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ Config::SetDefault("ns3::OnOffApplication::PacketSize", │
+ │                     UintegerValue(137));                 │
+ │ Config::SetDefault("ns3::OnOffApplication::DataRate",   │
+ │                     StringValue("14kb/s"));             │
+ └─────────────────────────────────────────────────────────┘
+ Set default settings for all OnOff applications:
+   Packet size = 137 bytes
+   Data rate = 14 kilobits per second
+ (These apply to ALL spoke nodes automatically)
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ uint32_t nSpokes = 8;                                   │
+ │ PointToPointStarHelper star(nSpokes, pointToPoint);     │
+ └─────────────────────────────────────────────────────────┘
+ This is the MAGIC LINE of this program!
+ PointToPointStarHelper automatically creates:
+   → 1 Hub node
+   → 8 Spoke nodes
+   → 8 P2P links (one from each spoke to hub)
+ No need to manually create nodes and cables!
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ star.InstallStack(internet);                            │
+ │ star.AssignIpv4Addresses(                               │
+ │     Ipv4AddressHelper("10.1.1.0","255.255.255.0"));     │
+ └─────────────────────────────────────────────────────────┘
+ Install TCP/IP on all nodes.
+ Assign IP addresses automatically — each link gets its own subnet:
+   Spoke1-Hub: 10.1.1.x
+   Spoke2-Hub: 10.1.2.x
+   Spoke3-Hub: 10.1.3.x  ... and so on.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ PacketSinkHelper packetSinkHelper("ns3::TcpSocketFactory"│
+ │                    hubLocalAddress);                    │
+ │ hubApp = packetSinkHelper.Install(star.GetHub());       │
+ └─────────────────────────────────────────────────────────┘
+ Install a TCP SINK (receiver) on the HUB.
+ The Hub just receives and absorbs all incoming data.
+ Port 50000 = the door through which packets arrive.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ OnOffHelper onOffHelper("ns3::TcpSocketFactory",Address)│
+ │ for(i = 0; i < star.SpokeCount(); i++) {               │
+ │     remoteAddress = star.GetHubIpv4Address(i);         │
+ │     onOffHelper.SetAttribute("Remote", remoteAddress); │
+ │     spokeApps.Add(onOffHelper.Install(                 │
+ │                   star.GetSpokeNode(i)));              │
+ │ }                                                       │
+ └─────────────────────────────────────────────────────────┘
+ This loop installs a sender application on EVERY SPOKE.
+ Each spoke sends TCP data continuously to the Hub.
+ GetHubIpv4Address(i) = Gets the Hub's IP for spoke i's link.
+ OnTime=1, OffTime=0 = Sends data non-stop (always ON).
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ pointToPoint.EnablePcapAll("star_trace");               │
+ └─────────────────────────────────────────────────────────┘
+ Records packets for ALL spoke-hub links.
+ Creates: star_trace-0-0.pcap, star_trace-1-0.pcap, etc.
+
+ ┌─────────────────────────────────────────────────────────┐
+ │ anim.SetConstantPosition(star.GetHub(), 50.0, 50.0);   │
+ │ // Spokes arranged in a circle                         │
+ │ double theta = 2.0 * M_PI * i / star.SpokeCount();    │
+ │ x = 50 + 30 * cos(theta);                              │
+ │ y = 50 + 30 * sin(theta);                              │
+ └─────────────────────────────────────────────────────────┘
+ Place nodes for animation:
+   Hub at center (50, 50)
+   Spokes placed around the hub in a CIRCLE with radius=30
+   Using math (cos/sin) to calculate positions evenly.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ HOW TO RUN IN EXAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ STEP 1: cp Q3_StarTopology.cc ~/ns-allinone-3.38/ns-3.38/scratch/
+ STEP 2: cd ~/ns-allinone-3.38/ns-3.38
+ STEP 3: ./ns3 run scratch/Q3_StarTopology
+ STEP 4: ls  → See star_anim.xml, star_flow.xml, star_trace-*.pcap
+ STEP 5: Open NetAnim → File → Open → star_anim.xml → Play ▶
+ STEP 6: wireshark star_trace-0-0.pcap
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ VIVA QUESTIONS & ANSWERS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ Q: What is Star topology?
+ A: All nodes connect to a central hub. If a spoke fails,
+    others still work. Only if hub fails, entire network fails.
+
+ Q: What is OnOff application?
+ A: It switches between ON (sending data) and OFF (idle).
+    OnTime=1, OffTime=0 means always sending (100% duty cycle).
+
+ Q: What is PacketSink?
+ A: A receiver application that accepts all incoming data
+    and discards it (just absorbs traffic for testing).
+
+ Q: What is PointToPointStarHelper?
+ A: A helper in NS3 that automatically creates a full star
+    topology — hub + spokes + all connections.
+
+ Q: How many spoke nodes in default?
+ A: 8 spoke nodes
+
+ Q: What protocol do spokes use to send?
+ A: TCP (TcpSocketFactory)
+
+ Q: What port does the hub listen on?
+ A: Port 50000

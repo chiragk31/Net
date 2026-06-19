@@ -1,0 +1,388 @@
+============================================================
+
+ Objective:
+   Run and observe the following Linux networking commands:
+     1. ifconfig
+     2. ip
+     3. ping
+     4. netstat
+     5. traceroute
+     6. nslookup
+     7. route
+     8. hostname
+
+============================================================
+ COMMAND 1 — ifconfig
+============================================================
+
+ Purpose:
+   Display and configure network interfaces.
+   Shows IP address, MAC address, MTU, RX/TX statistics.
+
+ Syntax:
+   ifconfig [interface] [options]
+
+ Commands and Outputs:
+ ─────────────────────
+ $ ifconfig
+
+ Sample Output:
+   eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
+           inet 192.168.1.5  netmask 255.255.255.0  broadcast 192.168.1.255
+           inet6 fe80::a00:27ff:fe4b:1234  prefixlen 64  scopeid 0x20<link>
+           ether 08:00:27:4b:12:34  txqueuelen 1000  (Ethernet)
+           RX packets 1024  bytes 98304 (96.0 KiB)
+           TX packets 512   bytes 45056 (44.0 KiB)
+
+   lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
+           inet 127.0.0.1  netmask 255.0.0.0
+           inet6 ::1  prefixlen 128  scopeid 0x10<host>
+
+ Key Fields Explained:
+   eth0       → Ethernet interface name
+   inet       → IPv4 address
+   netmask    → Subnet mask
+   broadcast  → Broadcast IP address
+   ether      → MAC (hardware) address
+   MTU        → Maximum Transmission Unit (bytes)
+   RX packets → Packets received
+   TX packets → Packets transmitted
+   lo         → Loopback interface (127.0.0.1)
+
+ Other Useful Options:
+   ifconfig eth0            → Show only eth0 details
+   ifconfig eth0 up         → Enable eth0 interface
+   ifconfig eth0 down       → Disable eth0 interface
+   sudo ifconfig eth0 192.168.1.100  → Set IP address
+
+ Install (if missing):
+   $ sudo apt install net-tools
+
+============================================================
+ COMMAND 2 — ip
+============================================================
+
+ Purpose:
+   Modern replacement for ifconfig and route.
+   Manages network interfaces, addresses, and routes.
+
+ Syntax:
+   ip [object] [command]
+
+ Commands and Outputs:
+ ─────────────────────
+ $ ip addr show
+
+ Sample Output:
+   1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN
+       link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+       inet 127.0.0.1/8 scope host lo
+       inet6 ::1/128 scope host
+
+   2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 state UP
+       link/ether 08:00:27:4b:12:34 brd ff:ff:ff:ff:ff:ff
+       inet 192.168.1.5/24 brd 192.168.1.255 scope global eth0
+       inet6 fe80::a00:27ff:fe4b:1234/64 scope link
+
+ $ ip link show
+   Shows all interfaces with their state (UP/DOWN).
+
+ $ ip route show
+   Sample Output:
+     default via 192.168.1.1 dev eth0
+     192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.5
+
+ Other Useful Commands:
+   ip addr add 192.168.1.100/24 dev eth0  → Assign IP
+   ip addr del 192.168.1.100/24 dev eth0  → Remove IP
+   ip link set eth0 up                    → Enable interface
+   ip link set eth0 down                  → Disable interface
+   ip neigh show                          → Show ARP table
+
+============================================================
+ COMMAND 3 — ping
+============================================================
+
+ Purpose:
+   Test network connectivity by sending ICMP Echo Request
+   packets to a target host and measuring response time.
+
+ Syntax:
+   ping [options] <host/IP>
+
+ Commands and Outputs:
+ ─────────────────────
+ $ ping google.com
+
+ Sample Output:
+   PING google.com (142.250.195.78) 56(84) bytes of data.
+   64 bytes from bom12s14-in-f14.1e100.net: icmp_seq=1 ttl=117 time=12.4 ms
+   64 bytes from bom12s14-in-f14.1e100.net: icmp_seq=2 ttl=117 time=11.8 ms
+   64 bytes from bom12s14-in-f14.1e100.net: icmp_seq=3 ttl=117 time=12.1 ms
+   ^C
+   --- google.com ping statistics ---
+   3 packets transmitted, 3 received, 0% packet loss, time 2003ms
+   rtt min/avg/max/mdev = 11.8/12.1/12.4/0.244 ms
+
+ Key Fields Explained:
+   icmp_seq   → Sequence number of each packet
+   ttl        → Time To Live (hops remaining)
+   time       → Round-trip time in milliseconds
+   0% packet loss → Network is working correctly
+   rtt min/avg/max → Minimum, average, maximum delay
+
+ Other Useful Options:
+   ping -c 5 google.com     → Send exactly 5 packets
+   ping -i 2 google.com     → Send 1 packet every 2 seconds
+   ping -s 1000 google.com  → Use 1000-byte packets
+   ping -t 10 192.168.1.1   → Set TTL to 10
+
+ Ping localhost (loopback test):
+   $ ping 127.0.0.1
+
+============================================================
+ COMMAND 4 — netstat
+============================================================
+
+ Purpose:
+   Display active network connections, routing tables,
+   interface statistics, and listening ports.
+
+ Syntax:
+   netstat [options]
+
+ Commands and Outputs:
+ ─────────────────────
+ $ netstat -tuln
+
+ Sample Output:
+   Active Internet connections (only servers)
+   Proto Recv-Q Send-Q Local Address    Foreign Address   State
+   tcp        0      0 0.0.0.0:22      0.0.0.0:*         LISTEN
+   tcp        0      0 127.0.0.1:3306  0.0.0.0:*         LISTEN
+   udp        0      0 0.0.0.0:68      0.0.0.0:*
+
+ Key Fields Explained:
+   Proto      → Protocol (tcp/udp)
+   Local Addr → IP:Port the service is listening on
+   State      → LISTEN = waiting for connections
+                ESTABLISHED = active connection
+   Port 22    → SSH service
+   Port 3306  → MySQL database
+   Port 68    → DHCP client
+
+ $ netstat -r   (Routing table)
+ Sample Output:
+   Destination  Gateway      Genmask         Flags  Iface
+   0.0.0.0      192.168.1.1  0.0.0.0         UG     eth0
+   192.168.1.0  0.0.0.0      255.255.255.0   U      eth0
+
+ Other Useful Options:
+   netstat -a    → Show all connections (listening + established)
+   netstat -t    → Show only TCP connections
+   netstat -u    → Show only UDP connections
+   netstat -s    → Show statistics per protocol
+   netstat -p    → Show PID/program using each socket
+
+ Install (if missing):
+   $ sudo apt install net-tools
+
+============================================================
+ COMMAND 5 — traceroute
+============================================================
+
+ Purpose:
+   Trace the path (hops) that packets take from your machine
+   to a destination. Shows each router in the path.
+
+ Syntax:
+   traceroute <host/IP>
+
+ Commands and Outputs:
+ ─────────────────────
+ $ traceroute google.com
+
+ Sample Output:
+   traceroute to google.com (142.250.195.78), 30 hops max, 60 byte packets
+    1  _gateway (192.168.1.1)      1.123 ms  0.987 ms  0.954 ms
+    2  10.0.0.1                    5.234 ms  5.190 ms  5.310 ms
+    3  103.85.85.1                 8.456 ms  8.112 ms  8.334 ms
+    4  72.14.203.1                12.234 ms 12.100 ms 12.456 ms
+    5  142.250.195.78             13.123 ms 12.987 ms 13.210 ms
+
+ Key Fields Explained:
+   Hop number  → Router number in the path
+   Gateway IP  → IP address of that router
+   3 times     → RTT measured 3 times per hop
+   * * *       → Packet dropped / no response at that hop
+
+ Other Useful Options:
+   traceroute -m 15 google.com   → Max 15 hops
+   traceroute -n google.com      → Show IPs only (no DNS)
+   traceroute -I google.com      → Use ICMP instead of UDP
+
+ Install (if missing):
+   $ sudo apt install traceroute
+
+============================================================
+ COMMAND 6 — nslookup
+============================================================
+
+ Purpose:
+   Query DNS servers to resolve domain names to IP addresses
+   and vice versa (reverse DNS lookup).
+
+ Syntax:
+   nslookup <domain> [DNS-server]
+
+ Commands and Outputs:
+ ─────────────────────
+ $ nslookup google.com
+
+ Sample Output:
+   Server:         127.0.0.53
+   Address:        127.0.0.53#53
+
+   Non-authoritative answer:
+   Name:    google.com
+   Address: 142.250.195.78
+   Address: 142.250.195.106
+
+ $ nslookup 142.250.195.78   (Reverse DNS lookup)
+ Sample Output:
+   Server:         127.0.0.53
+   Address:        127.0.0.53#53
+
+   78.195.250.142.in-addr.arpa  name = bom12s14-in-f14.1e100.net
+
+ Key Fields Explained:
+   Server        → DNS server being queried
+   Non-authoritative → Answer came from cache, not origin server
+   Name          → Resolved domain name
+   Address       → Resolved IP address
+
+ Other Useful Options:
+   nslookup google.com 8.8.8.8    → Query Google's DNS server
+   nslookup -type=MX gmail.com    → Get mail server records
+   nslookup -type=NS google.com   → Get nameserver records
+
+============================================================
+ COMMAND 7 — route
+============================================================
+
+ Purpose:
+   Display and modify the kernel IP routing table.
+   Shows how packets are directed to different networks.
+
+ Syntax:
+   route [options]
+
+ Commands and Outputs:
+ ─────────────────────
+ $ route -n
+
+ Sample Output:
+   Kernel IP routing table
+   Destination   Gateway       Genmask         Flags Metric Iface
+   0.0.0.0       192.168.1.1   0.0.0.0         UG    100    eth0
+   192.168.1.0   0.0.0.0       255.255.255.0   U     100    eth0
+   127.0.0.0     0.0.0.0       255.0.0.0       U     0      lo
+
+ Key Fields Explained:
+   Destination  → Target network address
+   Gateway      → Next-hop router IP (0.0.0.0 = local delivery)
+   Genmask      → Subnet mask of the destination
+   Flags:
+     U = Route is Up (active)
+     G = Uses a Gateway (router)
+     H = Host route (specific host, not network)
+   Metric       → Route preference (lower = preferred)
+   Iface        → Network interface used
+
+ Row 1 Analysis:
+   Destination: 0.0.0.0 → Default route (all unknown traffic)
+   Gateway: 192.168.1.1 → Sent to router at 192.168.1.1
+   This is the "default gateway" for internet traffic.
+
+ Other Useful Options:
+   sudo route add default gw 192.168.1.1    → Add default route
+   sudo route del default gw 192.168.1.1    → Remove default route
+   sudo route add -net 10.0.0.0/8 gw 192.168.1.1  → Add static route
+
+ Install (if missing):
+   $ sudo apt install net-tools
+
+============================================================
+ COMMAND 8 — hostname
+============================================================
+
+ Purpose:
+   Display or set the hostname (network name) of the computer.
+   Also retrieves FQDN and IP address of the local machine.
+
+ Syntax:
+   hostname [options]
+
+ Commands and Outputs:
+ ─────────────────────
+ $ hostname
+
+ Sample Output:
+   shubham-ubuntu
+
+ $ hostname -I   (Show all IP addresses)
+ Sample Output:
+   192.168.1.5 172.17.0.1
+
+ $ hostname -f   (Fully Qualified Domain Name)
+ Sample Output:
+   shubham-ubuntu.local
+
+ $ hostname -d   (Show domain name)
+ Sample Output:
+   local
+
+ Key Fields Explained:
+   shubham-ubuntu   → Computer's network name
+   192.168.1.5      → Main IP address
+   172.17.0.1       → Docker bridge IP (if Docker installed)
+   shubham-ubuntu.local → Full domain name
+
+ Change hostname temporarily (until reboot):
+   $ sudo hostname new-hostname
+
+ Change hostname permanently:
+   $ sudo hostnamectl set-hostname new-hostname
+
+ View full hostname info:
+ $ hostnamectl
+
+ Sample Output:
+    Static hostname: shubham-ubuntu
+          Icon name: computer-vm
+            Chassis: vm
+         Machine ID: a1b2c3d4e5f6...
+            Boot ID: f7e8d9...
+     Virtualization: oracle
+   Operating System: Ubuntu 22.04.3 LTS
+             Kernel: Linux 5.15.0-91-generic
+       Architecture: x86-64
+
+============================================================
+ SUMMARY TABLE — Linux Networking Commands
+============================================================
+
+ ┌─────────────┬──────────────────────────────────────────────┐
+ │ Command     │ Purpose                                      │
+ ├─────────────┼──────────────────────────────────────────────┤
+ │ ifconfig    │ Display/configure interfaces (IP, MAC, stats)│
+ │ ip          │ Modern interface/route management            │
+ │ ping        │ Test connectivity using ICMP Echo            │
+ │ netstat     │ Show connections, ports, routing table       │
+ │ traceroute  │ Trace packet path hop by hop                 │
+ │ nslookup    │ DNS lookup (domain → IP)                     │
+ │ route       │ View/modify kernel routing table             │
+ │ hostname    │ Display/set machine network name             │
+ └─────────────┴──────────────────────────────────────────────┘
+
+============================================================
